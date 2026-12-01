@@ -1,0 +1,9 @@
+Synthetic Clinical Trial Enrollment Dataset Generator
+=====================================================
+Generates four CSV datasets for a site-enrollment optimisation pipeline:
+
+    sites.csv                 40 sites / 8 countries        (+4 planted errors)
+    monthly_enrollment.csv    ~600 site-month rows          (+22 planted errors, 15 gaps)
+    site_interventions.csv    ~250 support-action rows      (+10 planted errors)
+    study_info.csv            1 study-level row             (clean, reconciliation source)
+    planted_errors.csv        ground-truth manifest of every injected defect

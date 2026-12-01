@@ -1,0 +1,52 @@
+file,row_reference,error_type,detail
+sites.csv,S012,missing_city,city field is empty
+sites.csv,S024,negative_target_enrollment,target_enrollment = -45
+sites.csv,S031,impossible_date,"activation_date = 2025-13-40 (month 13, day 40)"
+sites.csv,S007,duplicate_site_id,site_id repeated with conflicting attributes
+monthly_enrollment.csv,S038|2026-06,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S028|2026-09,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S026|2026-04,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S025|2026-07,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S019|2025-11,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S018|2026-03,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S016|2026-08,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S016|2026-07,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S015|2025-08,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S010|2025-11,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S008|2026-09,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S008|2026-02,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S005|2025-11,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S004|2025-08,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S001|2026-02,missing_month_gap,row removed - pipeline must impute zeros and flag
+monthly_enrollment.csv,S009|2026-02,duplicate_site_month,conflicting duplicate composite key
+monthly_enrollment.csv,S027|2026-01,duplicate_site_month,conflicting duplicate composite key
+monthly_enrollment.csv,S015|2026-08,duplicate_site_month,conflicting duplicate composite key
+monthly_enrollment.csv,S026|2025-11,duplicate_site_month,conflicting duplicate composite key
+monthly_enrollment.csv,S099|2025-06,unknown_site_id,site_id not present in sites.csv
+monthly_enrollment.csv,S098|2026-01,unknown_site_id,site_id not present in sites.csv
+monthly_enrollment.csv,S097|2026-07,unknown_site_id,site_id not present in sites.csv
+monthly_enrollment.csv,S017|2026-01,negative_enrolled,enrolled = -3
+monthly_enrollment.csv,S031|2026-05,negative_enrolled,enrolled = -2
+monthly_enrollment.csv,S004|2026-05,negative_enrolled,enrolled = -6
+monthly_enrollment.csv,S021|2026-04,negative_enrolled,enrolled = -6
+monthly_enrollment.csv,S032|2026-06,funnel_inconsistency,screen_failures + enrolled > screened
+monthly_enrollment.csv,S011|2025-07,funnel_inconsistency,screen_failures + enrolled > screened
+monthly_enrollment.csv,S029|2026-01,funnel_inconsistency,screen_failures + enrolled > screened
+monthly_enrollment.csv,S006|2025-08,funnel_inconsistency,screen_failures + enrolled > screened
+monthly_enrollment.csv,S007|2026/05,bad_month_format,month uses YYYY/MM instead of YYYY-MM
+monthly_enrollment.csv,S017|2026/06,bad_month_format,month uses YYYY/MM instead of YYYY-MM
+monthly_enrollment.csv,S001|2025/07,bad_month_format,month uses YYYY/MM instead of YYYY-MM
+monthly_enrollment.csv,S024|2025/10,bad_month_format,month uses YYYY/MM instead of YYYY-MM
+monthly_enrollment.csv,S022|2025-07,month_before_activation,reporting month precedes activation_date
+monthly_enrollment.csv,S040|2026-01,month_before_activation,reporting month precedes activation_date
+monthly_enrollment.csv,S025|2025-08,month_before_activation,reporting month precedes activation_date
+site_interventions.csv,S013|2026-05,unknown_action_type,action_type = 'Phone Call' not in approved set
+site_interventions.csv,S031|2026-05,unknown_action_type,action_type = 'Email Blast' not in approved set
+site_interventions.csv,S015|2026-05,unknown_action_type,action_type = 'Newsletter Drop' not in approved set
+site_interventions.csv,S031|2026-03,negative_cost,cost_usd = -6650
+site_interventions.csv,S020|2026-01,negative_cost,cost_usd = -2150
+site_interventions.csv,S099|2025-09,unknown_site_id,site_id not present in sites.csv
+site_interventions.csv,S101|2026-02,unknown_site_id,site_id not present in sites.csv
+site_interventions.csv,S005|2025-03,duplicate_site_month,two actions logged for same site-month
+site_interventions.csv,S007|2026-03,duplicate_site_month,two actions logged for same site-month
+site_interventions.csv,S032|2026-07,duplicate_site_month,two actions logged for same site-month

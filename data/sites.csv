@@ -1,0 +1,42 @@
+site_id,site_name,country,city,site_type,activation_date,target_enrollment,status
+S001,Marina Research Centre,India,Chennai,Hospital,2025-01-21,63,Closed
+S002,Cedar Park Medical Institute,India,Mumbai,Clinic,2025-01-09,88,Active
+S003,Greenfield Trial Site,India,Hyderabad,Hospital,2025-02-24,129,Active
+S004,Crestwood Clinical Unit,India,Pune,Private Practice,2025-02-19,64,Active
+S005,Northside Health Campus,India,Bengaluru,Clinic,2025-02-03,89,On Hold
+S006,Summit Research Centre,Germany,Berlin,Hospital,2025-03-20,85,Closed
+S007,Westgate Medical Institute,Germany,Munich,Private Practice,2025-03-21,88,Enrolling
+S008,Riverside Trial Site,Germany,Hamburg,Academic Center,2025-04-19,60,Active
+S009,Lakeview Clinical Unit,Germany,Cologne,Private Practice,2025-04-23,103,Active
+S010,Harbour Health Campus,Germany,Leipzig,Clinic,2025-04-05,103,Active
+S011,Marina Research Centre,United States,Boston,Private Practice,2025-05-03,72,Active
+S012,Cedar Park Medical Institute,United States,,Academic Center,2025-05-28,93,Active
+S013,Greenfield Trial Site,United States,Houston,Private Practice,2025-05-24,128,Active
+S014,Crestwood Clinical Unit,United States,Atlanta,Hospital,2025-06-13,130,Active
+S015,Northside Health Campus,United States,Seattle,Academic Center,2025-06-27,84,Closed
+S016,Summit Research Centre,Brazil,Sao Paulo,Hospital,2025-06-03,89,Active
+S017,Westgate Medical Institute,Brazil,Rio de Janeiro,Clinic,2025-07-03,72,Enrolling
+S018,Riverside Trial Site,Brazil,Curitiba,Private Practice,2025-07-09,106,Active
+S019,Lakeview Clinical Unit,Brazil,Recife,Academic Center,2025-07-12,86,Closed
+S020,Harbour Health Campus,Brazil,Porto Alegre,Hospital,2025-08-09,81,On Hold
+S021,Marina Research Centre,Japan,Tokyo,Clinic,2025-08-24,80,Enrolling
+S022,Cedar Park Medical Institute,Japan,Osaka,Academic Center,2025-09-13,88,Closed
+S023,Greenfield Trial Site,Japan,Nagoya,Hospital,2025-09-11,89,Active
+S024,Crestwood Clinical Unit,Japan,Fukuoka,Academic Center,2025-09-26,-45,Active
+S025,Northside Health Campus,Japan,Sapporo,Clinic,2025-10-03,100,Active
+S026,Summit Research Centre,Poland,Warsaw,Private Practice,2025-10-21,110,Closed
+S027,Westgate Medical Institute,Poland,Krakow,Clinic,2025-10-15,93,Active
+S028,Riverside Trial Site,Poland,Gdansk,Academic Center,2025-11-08,114,On Hold
+S029,Lakeview Clinical Unit,Poland,Wroclaw,Academic Center,2025-11-13,88,Active
+S030,Harbour Health Campus,Poland,Poznan,Private Practice,2025-11-17,71,Active
+S031,Marina Research Centre,Spain,Madrid,Hospital,2025-13-40,79,Closed
+S032,Cedar Park Medical Institute,Spain,Barcelona,Private Practice,2025-12-06,68,Enrolling
+S033,Greenfield Trial Site,Spain,Valencia,Private Practice,2025-12-13,127,Active
+S034,Crestwood Clinical Unit,Spain,Seville,Hospital,2026-01-18,74,Closed
+S035,Northside Health Campus,Spain,Bilbao,Academic Center,2026-01-18,103,Active
+S036,Summit Research Centre,South Africa,Cape Town,Private Practice,2026-02-10,80,Enrolling
+S037,Westgate Medical Institute,South Africa,Johannesburg,Academic Center,2026-02-01,124,Active
+S038,Riverside Trial Site,South Africa,Durban,Hospital,2026-02-17,98,Closed
+S039,Lakeview Clinical Unit,South Africa,Pretoria,Clinic,2026-03-17,79,Active
+S040,Harbour Health Campus,South Africa,Gqeberha,Clinic,2026-03-25,129,On Hold
+S007,Harbour Clinical Unit,Spain,Valencia,Clinic,2025-05-12,85,Active

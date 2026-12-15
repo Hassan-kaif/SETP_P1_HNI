@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC #### Silver Layer: Data Cleaning, Processing and Exporting
 
@@ -43,14 +47,19 @@ all_rejected_df = []
 
 def apply_duplicates_validation(df, partition_cols, order_col, rule_name, rule_reason):
 
-    window_spec = window.Window.partitionBy(*partition_cols).orderBy(order_col)
+    # Rank duplicates by the order column (ascending): _row_num == 1 is the first occurrence (earliest ingested)
+    window_spec = (window.Window.partitionBy(*partition_cols)
+                   .orderBy(f.col(order_col).asc(), f.monotonically_increasing_id().asc()))
     ranked_df = df.withColumn("_row_num", f.row_number().over(window_spec))
 
-    valid_df = (ranked_df.filter(f.col("_row_num") == 1).drop("_row_num"))
+    # Keep the first occurrence of each duplicate group in current_df
+    valid_df = ranked_df.filter(f.col("_row_num") == 1).drop("_row_num")
+
+    # Send all following occurrences of the duplicated key to rejected_df
     rejected_df = (ranked_df.filter(f.col("_row_num") > 1).drop("_row_num")
-    .withColumn("Reject_rule", f.lit(rule_name))
-    .withColumn("Reject_reason", f.lit(rule_reason))
-    .withColumn("Rejected_at", f.current_timestamp())
+        .withColumn("Reject_rule", f.lit(rule_name))
+        .withColumn("Reject_reason", f.lit(rule_reason))
+        .withColumn("Rejected_at", f.current_timestamp())
     )
 
     return valid_df, rejected_df
@@ -76,7 +85,7 @@ all_rejected_df.append(rejected_duplicate_sites_df)
 
 # COMMAND ----------
 
-rejected_duplicate_sites_df.display()
+current_df.display()
 
 # COMMAND ----------
 
@@ -132,7 +141,7 @@ rejected_city_and_sitename_df.display()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC S04: Validated Site Type from the given list ["Clinic", "Hospital", "University"]
+# MAGIC S04: Validated Site Type from the given list ["Clinic", "Hospital", "Academic Center"]
 
 # COMMAND ----------
 
@@ -222,7 +231,11 @@ rejected_df.write.format("delta").mode("overwrite").option("mergeSchema", "true"
 
 # COMMAND ----------
 
-rejected_df.display()
+rejected_df.orderBy('site_id').display()
+
+# COMMAND ----------
+
+current_df.display()
 
 # COMMAND ----------
 

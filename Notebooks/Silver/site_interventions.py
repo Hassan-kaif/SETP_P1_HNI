@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC ## Silver: Validate site_interventions_table 
 
@@ -47,8 +51,8 @@ rejected_df= spark.createDataFrame([], schema=curren_df.schema).withColumns(
 
 # COMMAND ----------
 
-#unique logic
-w_i01= Window.partitionBy("intervention_id").orderBy(f.monotonically_increasing_id())
+#unique logic - keep first occurrence (earliest ingested), reject following duplicates
+w_i01= Window.partitionBy("intervention_id").orderBy(f.col("ingested_at").asc_nulls_last())
 df_with_rank= curren_df.withColumn("_rank", f.row_number().over(w_i01))
 
 #other logic
@@ -73,14 +77,14 @@ rejected_df.display()
 
 # COMMAND ----------
 
-valid_sites= spark.table("SETP_catalog.bronze.sites")
+valid_sites= spark.table("SETP_catalog.silver.validated_sites")
 valid_ids= [row.site_id for row in valid_sites.select("site_id").collect()]
 
 i02_condition= f.col('site_id').isin(valid_ids)
 curren_df, i02_rejected= apply_transformation(curren_df, i02_condition, "I02", "Invalid site_id (doesn't exists in sites-table)")
 
 rejected_df= rejected_df.unionByName(i02_rejected)
-rejected_df.display()
+rejected_df.orderBy("site_id").display()
 
 # COMMAND ----------
 
@@ -187,4 +191,15 @@ curren_df.write.mode('overwrite').format('delta').saveAsTable('SETP_catalog.silv
 
 # COMMAND ----------
 
+curren_df.orderBy('site_id').display()
+
+# COMMAND ----------
+
+rejected_df.orderBy('site_id').display()
+
+# COMMAND ----------
+
 dbutils.notebook.exit("Site intervention table is validated successfully")
+
+# COMMAND ----------
+

@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 import pyspark.sql.functions as f
 
 
@@ -130,7 +134,7 @@ all_rejected_df.append(E04_rejected_df)
 
 # COMMAND ----------
 
-E05_condition= (f.col('screened') >= f.col('screen_failures')) & (f.col('enrolled') >= f.col('screen_failures')) & (f.col('screened') >= f.lit(f.col('enrolled') + f.col('screen_failures')))
+E05_condition=  (f.col('screened') >= f.lit(f.col('enrolled') + f.col('screen_failures')))
 
 current_df, E05_rejected_df= apply_transformation(current_df, E05_condition, "E05", 'Screened is greater than screen_failures or enrolled')
 
@@ -181,13 +185,17 @@ from functools import reduce
 
 all_rejected = reduce(lambda df1, df2 : df1.unionByName(df2, allowMissingColumns= True), all_rejected_df)
 all_rejected = all_rejected.drop('activation_date')
-all_rejected.display()
+all_rejected.orderBy("site_id").display()
 
 # COMMAND ----------
 
 current_df.write.mode('overwrite').format('delta').saveAsTable('SETP_catalog.silver.validated_monthly_enrollment')
 
 all_rejected.write.mode('overwrite').format('delta').saveAsTable('SETP_catalog.silver.quarantine_monthly_enrollment')
+
+# COMMAND ----------
+
+current_df.display()
 
 # COMMAND ----------
 

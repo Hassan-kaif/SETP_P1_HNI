@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 bronze_study_info= spark.table("SETP_catalog.bronze.study_info")
 
 # COMMAND ----------
@@ -65,6 +69,10 @@ else:
 # COMMAND ----------
 
 current_df.write.mode("overwrite").format('delta').saveAsTable("SETP_catalog.silver.validated_study_info")
+
+# COMMAND ----------
+
+current_df.display()
 
 # COMMAND ----------
 

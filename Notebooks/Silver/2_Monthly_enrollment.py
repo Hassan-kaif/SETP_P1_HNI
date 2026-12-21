@@ -8,21 +8,31 @@ import pyspark.sql.functions as f
 
 # COMMAND ----------
 
-def apply_transformation(df, condition,reject_rule, reject_reason, reject_condition= None):
-    valid_df= df.filter(condition)
-    if reject_condition is not None:
-        rejected_df= df.filter(reject_condition)
-    else:
-        rejected_df= (~condition)
+def apply_transformation(df, rules):
+
+    rule_flag_cols, reason_flag_cols = [], []
+
+    for i, r in enumerate(rules):
+        rule_col = f"_failed_{i}_{r['rule_name']}"
+        reason_col = f"_failed_reason_{i}_{r['rule_name']}"
         
-    rejected_df= df.filter(~condition).withColumns(
-        {
-        "Reject_rule": f.lit(reject_rule),
-        "Reject_reason": f.lit(reject_reason),
-        "Rejected_at": f.lit(f.current_timestamp())
-        }
-    )
+        df = (df.withColumn(rule_col, f.when(r["condition"], f.lit(None)).otherwise(f.lit(r["rule_name"])))
+              .withColumn(reason_col, f.when(r["condition"], f.lit(None)).otherwise(f.lit(r["rule_reason"]))))
+        
+        rule_flag_cols.append(rule_col)
+        reason_flag_cols.append(reason_col)
+
+    df = (df.withColumn("Reject_rule", f.concat_ws(",", f.array_distinct(f.array(*rule_flag_cols))))
+          .withColumn("Reject_reason", f.concat_ws(" ; ", *reason_flag_cols))
+          .withColumn("Rejected_at", f.when(f.col("Reject_rule") != "", f.current_timestamp()))
+          .drop(*rule_flag_cols, *reason_flag_cols))
+
+    rejected_df = df.filter(f.col("Reject_rule") != "")
+    valid_df = (df.filter(f.col("Reject_rule") == "")
+                .drop("Reject_rule", "Reject_reason", "Rejected_at"))
+
     return valid_df, rejected_df
+
 
 # COMMAND ----------
 
@@ -45,7 +55,7 @@ valid_sites=spark.table("setp_catalog.silver.validated_sites")
 # COMMAND ----------
 
 current_df= bronze_monthly_enrollment
-all_rejected_df= []
+validation_rules=[]
 
 # COMMAND ----------
 
@@ -55,12 +65,13 @@ all_rejected_df= []
 # COMMAND ----------
 
 valid_site_ids= [r.site_id for r in valid_sites.select('site_id').distinct().collect()]
-
 E01_condition= f.col('site_id').isin(valid_site_ids)
 
-current_df, E01_rejected_df= apply_transformation(current_df, E01_condition, "E01", "Site ID is not in the valid sites list")
-
-all_rejected_df.append(E01_rejected_df)
+validation_rules.append({
+    "rule_name": "E-01",
+    "rule_reason": "Site ID is not in the valid sites list",
+    "condition": E01_condition
+})
 
 # COMMAND ----------
 
@@ -70,14 +81,13 @@ all_rejected_df.append(E01_rejected_df)
 
 # COMMAND ----------
 
-E02_condition= f.col('month').rlike(r'^\d{4}-\d{2}$')
+E02_condition= (f.col('month').rlike(r'^\d{4}-\d{2}$') & f.try_to_date(f.col('month'), 'yyyy-MM').isNotNull())
 
-current_df, E02_rejected_df= apply_transformation(current_df, E02_condition, "E02", "Month is not in the format YYYY-MM")
-all_rejected_df.append(E02_rejected_df)
-
-# COMMAND ----------
-
-display(current_df)
+validation_rules.append({
+    "rule_name": "E-02",
+    "rule_reason": "Month is not in the format YYYY-MM",
+    "condition": E02_condition
+})
 
 # COMMAND ----------
 
@@ -103,13 +113,28 @@ def apply_duplicates_validation(df, partition_cols, order_col, rule_name, rule_r
 
 # COMMAND ----------
 
+# DBTITLE 1,E-03 missing keys and deterministic duplicates
 E03_condition= (f.col('site_id').isNotNull() & f.col('month').isNotNull())
 
-current_df, E03_rejected_df= apply_transformation(current_df, E03_condition, "E03", 'Missing value in one of the columns')
-all_rejected_df.append(E03_rejected_df)
+validation_rules.append({
+    "rule_name": "E-03",
+    "rule_reason": "Missing value in one of the columns",
+    "condition": E03_condition
+})
 
-current_df, E03_duplicate_rejected_df = apply_duplicates_validation(current_df, ['site_id', 'month'], 'ingested_at', "E03", "Duplicate records for site_id and month")
-all_rejected_df.append(E03_duplicate_rejected_df)
+# E-03: duplicate (site_id, month) - keep the earliest ingested record per (site_id, month).
+# Stable source values break equal-timestamp ties; fully identical rows have interchangeable winners.
+window_spec = (window.Window.partitionBy('site_id', 'month')
+               .orderBy(f.col('ingested_at').asc(), f.col('source_file').asc(),
+                        f.col('screened').asc(), f.col('screen_failures').asc(),
+                        f.col('enrolled').asc(), f.col('dropouts').asc()))
+current_df = current_df.withColumn("_row_num", f.row_number().over(window_spec))
+
+validation_rules.append({
+    "rule_name": "E-03",
+    "rule_reason": "Duplicate records for site_id and month. Keeping earliest ingested record.",
+    "condition": f.col("_row_num") == 1
+})
 
 # COMMAND ----------
 
@@ -121,11 +146,11 @@ all_rejected_df.append(E03_duplicate_rejected_df)
 # COMMAND ----------
 
 E04_condition= (f.col('screened') >= 0) & (f.col('screen_failures') >= 0) & (f.col('enrolled') >= 0) & (f.col('dropouts') >= 0)
-
-current_df, E04_rejected_df= apply_transformation(current_df, E04_condition, "E04", 'Negative value in one of the columns')
-
-all_rejected_df.append(E04_rejected_df)
-
+validation_rules.append({
+    "rule_name": "E-04",
+    "rule_reason": "Negative value in one of the columns",
+    "condition": E04_condition
+})
 
 # COMMAND ----------
 
@@ -134,25 +159,26 @@ all_rejected_df.append(E04_rejected_df)
 
 # COMMAND ----------
 
-E05_condition=  (f.col('screened') >= f.lit(f.col('enrolled') + f.col('screen_failures')))
+E05_condition= (f.col('screened') >= (f.col('enrolled') + f.col('screen_failures')))
 
-current_df, E05_rejected_df= apply_transformation(current_df, E05_condition, "E05", 'Screened is greater than screen_failures or enrolled')
-
-all_rejected_df.append(E05_rejected_df)
+validation_rules.append({
+    "rule_name": "E-05",
+    "rule_reason": "Screened is less than screen_failures or enrolled",
+    "condition": E05_condition
+})
 
 # COMMAND ----------
 
 # E-06 monthly_enrollment month is not before the site activation month and not after 2026-10
-
-# E06_condition= (f.col('month') >= f.col('activation_date')) & (f.col('month') <= '2026-10')
-
 current_df = current_df.join(valid_sites.select('site_id', 'activation_date'), on='site_id', how='left')
 
 E06_condition= (f.col('month') >= f.date_format('activation_date', 'yyyy-MM')) & (f.col('month') <= '2026-10')
 
-current_df, E06_rejected_df= apply_transformation(current_df, E06_condition, "E06", 'Month is not after the site activation date')
-
-all_rejected_df.append(E06_rejected_df)
+validation_rules.append({
+    "rule_name": "E-06",
+    "rule_reason": "Month is not after the site activation date",
+    "condition": E06_condition
+})
 
 # COMMAND ----------
 
@@ -168,34 +194,35 @@ all_rejected_df.append(E06_rejected_df)
 
 # COMMAND ----------
 
+# Validate every rule before filling gaps; malformed months must not reach date parsing.
+current_df, rejected_df = apply_transformation(current_df, validation_rules)
+
+# COMMAND ----------
+
+# Fill missing months in VALID rows only. Flag them; do not add them to quarantine.
 sites_bound= current_df.groupBy('site_id').agg(f.min('month').alias('min_month'), f.max('month').alias('max_month'))
 
 expected_months = sites_bound.withColumn('Expected_month_date', f.explode(f.sequence(f.to_date('min_month', 'yyyy-MM'), f.to_date('max_month', 'yyyy-MM'), f.expr("interval 1 month")))) .select('site_id', f.date_format('Expected_month_date', 'yyyy-MM').alias('month'))
 
-current_df= expected_months.join(current_df, on=['site_id', 'month'], how='left').withColumn('is_gap_filled', f.col('screened').isNull()).fillna({'screened': 0, 'screen_failures': 0, 'enrolled': 0, 'dropouts': 0, 'screened': 0, 'enrolled': 0, 'dropouts': 0, 'is_gap_filled': False})
+current_df= expected_months.join(current_df, on=['site_id', 'month'], how='left').withColumn('is_gap_filled', f.col('screened').isNull()).fillna({'screened': 0, 'screen_failures': 0, 'enrolled': 0, 'dropouts': 0, 'is_gap_filled': False})
 
-current_df= current_df.withColumns({'Reject_rule': f.lit("E07"), 'Reject_reason': f.lit("Missing value in one of the columns"), 'Rejected_at': f.current_timestamp()})
-
-current_df.drop('activation_date')
-
-# COMMAND ----------
-
-from pyspark.sql import DataFrame
-from functools import reduce
-
-all_rejected = reduce(lambda df1, df2 : df1.unionByName(df2, allowMissingColumns= True), all_rejected_df)
-all_rejected = all_rejected.drop('activation_date')
-all_rejected.orderBy("site_id").display()
+# Remove internal validation columns before exporting the Silver tables.
+current_df= current_df.drop('_row_num', 'activation_date')
+rejected_df= rejected_df.drop('_row_num', 'activation_date', 'is_gap_filled')
 
 # COMMAND ----------
 
-current_df.write.mode('overwrite').format('delta').saveAsTable('SETP_catalog.silver.validated_monthly_enrollment')
+current_df.write.mode('overwrite').format('delta').option('mergeSchema', 'true').saveAsTable('SETP_catalog.silver.validated_monthly_enrollment')
 
-all_rejected.write.mode('overwrite').format('delta').saveAsTable('SETP_catalog.silver.quarantine_monthly_enrollment')
+rejected_df.write.mode('overwrite').format('delta').option('mergeSchema', 'true').saveAsTable('SETP_catalog.silver.quarantine_monthly_enrollment')
 
 # COMMAND ----------
 
 current_df.display()
+
+# COMMAND ----------
+
+rejected_df.display()
 
 # COMMAND ----------
 

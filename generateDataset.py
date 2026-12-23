@@ -1,383 +1,519 @@
-#python generateDatasets.py --outdir ./data --seed 42
+"""
+CARDIO-PRIME synthetic source-file generator -- LARGE SCALE EDITION.
 
-from __future__ import annotations
+Generates sites.csv, monthly_enrollment.csv, site_interventions.csv, study_info.csv
+with configurable volume, Normal-distribution signal (regression-trainable),
+and planted errors covering ALL 24 Silver validation rules.
 
-import argparse
+Change SCALE in CONFIG to resize the whole dataset.
+"""
+
 import csv
-import os
+import math
 import random
 from datetime import date
 
-# --------------------------------------------------------------------------
-# Configuration
-# --------------------------------------------------------------------------
+import numpy as np
 
-STUDY_END_YEAR, STUDY_END_MONTH = 2026, 10          # last reporting month = 2026-10
-FIRST_ACTIVATION = (2025, 1)                        # earliest activation month
-LAST_ACTIVATION = (2026, 3)                         # latest activation month
-N_SITES = 40
-N_GAPS = 15
-TOTAL_TARGET_ENROLLMENT = 3600                      # deliberately != sum(site targets)
+# ======================================================================
+# CONFIG  -- change these to resize the dataset
+# ======================================================================
+CONFIG = {
+    "SEED": 20261223,
+    "OUT_DIR": ".",
 
-COUNTRY_CITIES = {
-    "India":        ["Chennai", "Mumbai", "Hyderabad", "Pune", "Bengaluru"],
-    "Germany":      ["Berlin", "Munich", "Hamburg", "Cologne", "Leipzig"],
-    "United States": ["Boston", "Chicago", "Houston", "Atlanta", "Seattle"],
-    "Brazil":       ["Sao Paulo", "Rio de Janeiro", "Curitiba", "Recife", "Porto Alegre"],
-    "Japan":        ["Tokyo", "Osaka", "Nagoya", "Fukuoka", "Sapporo"],
-    "Poland":       ["Warsaw", "Krakow", "Gdansk", "Wroclaw", "Poznan"],
-    "Spain":        ["Madrid", "Barcelona", "Valencia", "Seville", "Bilbao"],
-    "South Africa": ["Cape Town", "Johannesburg", "Durban", "Pretoria", "Gqeberha"],
+    # ---- volume ----
+    "N_VALID_SITES": 150,                      # 40 -> 150
+    "TARGET_VALID_ENROLLMENT_ROWS": 5000,      # 1045 -> 5000
+    "TARGET_VALID_INTERVENTIONS": 1200,        # 334 -> 1200
+    "N_GAP_MONTHS": 70,                        # E-07 zero-fill flags
+
+    # ---- study window ----
+    "START_YEAR": 2022,
+    "START_MONTH": 1,
+    "END_YEAR": 2026,
+    "END_MONTH": 10,
+
+    # ---- behaviour ----
+    "FORCE_T03_PASS": True,       # True = total_target == sum(valid targets)
+    "TRIP_T03_WARNING": False,    # True = deliberately mismatch to test warning path
+    "RUN_REGRESSION_CHECK": True, # prints OLS R^2 sanity check at the end
 }
 
-NAME_PREFIX = ["Marina", "Riverside", "Northside", "Cedar Park", "Lakeview",
-               "Summit", "Greenfield", "Harbour", "Westgate", "Crestwood"]
-NAME_SUFFIX = ["Research Centre", "Clinical Unit", "Medical Institute",
-               "Health Campus", "Trial Site"]
+# error counts scale automatically with site count
+_SCALE = CONFIG["N_VALID_SITES"] / 40.0
 
-SITE_TYPES = ["Hospital", "Clinic", "Academic Center", "Private Practice"]
-SITE_STATUS = ["Active", "Active", "Active", "Enrolling", "On Hold", "Closed"]
+ERRORS = {
+    # sites  (~90 bad rows at 150 sites)
+    "S01_dup_id":        int(round(4 * _SCALE)),
+    "S02_missing_city":  int(round(4 * _SCALE)),
+    "S03_bad_country":   int(round(4 * _SCALE)),
+    "S04_bad_type":      int(round(4 * _SCALE)),
+    "S05_bad_date":      int(round(4 * _SCALE)),
+    "S06_bad_target":    int(round(4 * _SCALE)),
+    "S07_bad_status":    int(round(4 * _SCALE)),
 
-VALID_ACTIONS = {
-    "Patient Outreach":     (900, 2600, 7, 30),     # cost_min, cost_max, dur_min, dur_max
-    "CRA Visit":            (1500, 3200, 1, 5),
-    "Protocol Training":    (700, 1800, 1, 4),
-    "Advertising Campaign": (2000, 6000, 14, 60),
-    "Referral Network":     (1200, 4000, 10, 45),
-    "Staff Augmentation":   (2500, 8000, 20, 90),
+    # monthly_enrollment (~275 bad rows)
+    "E01_orphan":        50,
+    "E02_bad_month":     40,
+    "E03_dup_key":       60,
+    "E04_negative":      35,
+    "E05_sum_violation": 40,
+    "E06_before_act":    50,
+
+    # site_interventions (~200 bad rows)
+    "I01_bad_id":        20,
+    "I02_orphan":        30,
+    "I03_bad_action":    40,
+    "I04_bad_cost":      30,
+    "I05_bad_duration":  20,
+    "I06_before_act":    20,
+    "I07_dup_key":       40,
 }
 
-PLANTED: list[dict] = []     # manifest rows
+SEED = CONFIG["SEED"]
+OUT = CONFIG["OUT_DIR"]
+random.seed(SEED)
+rng = np.random.default_rng(SEED)
+
+N_SITES = CONFIG["N_VALID_SITES"]
+BASE_YEAR = CONFIG["START_YEAR"]
+LAST_MONTH_IDX = ((CONFIG["END_YEAR"] - BASE_YEAR) * 12 + CONFIG["END_MONTH"]) - 1
+N_MONTHS = LAST_MONTH_IDX + 1
 
 
-def log_error(file: str, row_ref: str, error_type: str, detail: str) -> None:
-    PLANTED.append({
-        "file": file, "row_reference": row_ref,
-        "error_type": error_type, "detail": detail,
+# ======================================================================
+# Reference domains
+# ======================================================================
+COUNTRIES = ["India", "Germany", "USA", "UK", "Brazil", "Spain", "Poland", "Japan"]
+CITIES = {
+    "India":   ["Mumbai", "Chennai", "Hyderabad", "Pune", "Bengaluru", "Kolkata"],
+    "Germany": ["Berlin", "Munich", "Hamburg", "Cologne", "Frankfurt"],
+    "USA":     ["Boston", "Houston", "Chicago", "Seattle", "Atlanta", "Denver"],
+    "UK":      ["London", "Manchester", "Leeds", "Bristol", "Glasgow"],
+    "Brazil":  ["Sao Paulo", "Rio de Janeiro", "Curitiba", "Recife"],
+    "Spain":   ["Madrid", "Barcelona", "Valencia", "Seville"],
+    "Poland":  ["Warsaw", "Krakow", "Gdansk", "Wroclaw"],
+    "Japan":   ["Tokyo", "Osaka", "Nagoya", "Fukuoka"],
+}
+SITE_TYPES = ["Hospital", "Clinic", "Research Centre"]
+ACTION_TYPES = ["Patient Outreach", "CRA Visit", "Site Training"]
+
+
+def month_str(idx: int) -> str:
+    y, m = divmod(idx, 12)
+    return f"{BASE_YEAR + y}-{m + 1:02d}"
+
+
+def month_idx(ms: str) -> int:
+    y, m = ms.split("-")
+    return (int(y) - BASE_YEAR) * 12 + int(m) - 1
+
+
+# ======================================================================
+# 1. sites.csv
+# ======================================================================
+quality = rng.normal(0.0, 1.0, N_SITES)
+targets = np.clip(np.round(rng.normal(95, 30, N_SITES) + 8 * quality), 36, 155).astype(int)
+
+# activation spread across the window: N(mean=35% of window, sd=25% of window)
+act_off = np.clip(
+    np.round(rng.normal(N_MONTHS * 0.35, N_MONTHS * 0.25, N_SITES)),
+    0, N_MONTHS - 8
+).astype(int)
+act_off[0] = 0                       # earliest site activates in month 1
+act_off[1] = N_MONTHS - 8            # latest site
+
+valid_sites = []
+for i in range(N_SITES):
+    country = COUNTRIES[i % len(COUNTRIES)]
+    city = random.choice(CITIES[country])
+    stype = SITE_TYPES[int(abs(rng.normal(0, 1)) * 1.3) % 3]
+
+    y, m = divmod(int(act_off[i]), 12)
+    act = date(BASE_YEAR + y, m + 1, random.randint(1, 28))
+
+    status = "Closed" if (quality[i] < -0.85 and random.random() < 0.55) else "Active"
+
+    valid_sites.append({
+        "site_id": f"S{i + 1:03d}",
+        "site_name": f"{city} {stype} {i + 1:03d}",
+        "country": country,
+        "city": city,
+        "site_type": stype,
+        "activation_date": act.isoformat(),
+        "target_enrollment": int(targets[i]),
+        "status": status,
+        "_q": float(quality[i]),
+        "_act_idx": int(act_off[i]),
     })
 
+SITE_COLS = ["site_id", "site_name", "country", "city", "site_type",
+             "activation_date", "target_enrollment", "status"]
 
-# --------------------------------------------------------------------------
-# Month helpers (months stored as YYYY-MM strings)
-# --------------------------------------------------------------------------
+TOTAL_TARGET = int(sum(s["target_enrollment"] for s in valid_sites))
+if CONFIG["TRIP_T03_WARNING"]:
+    TOTAL_TARGET -= 250          # deliberate mismatch -> T-03 warning fires
 
-def month_index(year: int, month: int) -> int:
-    return year * 12 + (month - 1)
-
-
-def index_to_month(idx: int) -> str:
-    return f"{idx // 12:04d}-{idx % 12 + 1:02d}"
-
-
-def month_str_to_index(m: str) -> int:
-    y, mo = m.split("-")
-    return month_index(int(y), int(mo))
+# ---------------------- planted site errors ----------------------
+bad_sites = []
+next_bad_site = N_SITES + 1
 
 
-def month_range(start_idx: int, end_idx: int) -> list[str]:
-    return [index_to_month(i) for i in range(start_idx, end_idx + 1)]
+def site_shell(**over):
+    global next_bad_site
+    country = COUNTRIES[next_bad_site % len(COUNTRIES)]
+    row = {
+        "site_id": f"S{next_bad_site:03d}",
+        "site_name": f"Site {next_bad_site}",
+        "country": country,
+        "city": random.choice(CITIES[country]),
+        "site_type": random.choice(SITE_TYPES),
+        "activation_date": date(BASE_YEAR + random.randint(0, 3),
+                                random.randint(1, 12),
+                                random.randint(1, 28)).isoformat(),
+        "target_enrollment": random.randint(40, 150),
+        "status": "Active",
+    }
+    next_bad_site += 1
+    row.update(over)
+    return row
 
 
-def write_csv(path: str, header: list[str], rows: list[list]) -> None:
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow(header)
-        w.writerows(rows)
-    print(f"  wrote {os.path.basename(path):<24} {len(rows):>5} data rows")
+# S-01 duplicates (originals written first -> "keep first" survives)
+for src in random.sample(valid_sites, ERRORS["S01_dup_id"]):
+    d = {k: src[k] for k in SITE_COLS}
+    d["site_name"] = src["site_name"] + " (Annex)"
+    bad_sites.append(d)
+
+# S-02 missing site_name / city
+for k in range(ERRORS["S02_missing_city"]):
+    bad_sites.append(site_shell(city="") if k % 2 == 0 else site_shell(site_name=""))
+
+# S-03 invalid country
+for k in range(ERRORS["S03_bad_country"]):
+    bad_sites.append(site_shell(
+        country=["South Africa", "Korea", "Mexico", "Russia"][k % 4], city="Unknown"))
+
+# S-04 invalid site_type
+for k in range(ERRORS["S04_bad_type"]):
+    bad_sites.append(site_shell(
+        site_type=["Private Practice", "Pharmacy", "Mobile Unit"][k % 3]))
+
+# S-05 impossible / out-of-range activation_date
+_bad_dates = ["2026-02-30", "2021-13-01", "2027-09-31", "not-a-date",
+              "2027-01-15", "2020-06-10", "", "31-12-2025"]
+for k in range(ERRORS["S05_bad_date"]):
+    bad_sites.append(site_shell(activation_date=_bad_dates[k % len(_bad_dates)]))
+
+# S-06 target out of 20..300
+_bad_targets = [-25, -1, -300, 0, 5, 450, 1000, 19]
+for k in range(ERRORS["S06_bad_target"]):
+    bad_sites.append(site_shell(target_enrollment=_bad_targets[k % len(_bad_targets)]))
+
+# S-07 invalid status
+_bad_status = ["On Hold", "Not Enrolled", "Pending", "Suspended", "ACTIVE?", ""]
+for k in range(ERRORS["S07_bad_status"]):
+    bad_sites.append(site_shell(status=_bad_status[k % len(_bad_status)]))
+
+with open(f"{OUT}/sites.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=SITE_COLS)
+    w.writeheader()
+    for s in valid_sites:
+        w.writerow({k: s[k] for k in SITE_COLS})
+    random.shuffle(bad_sites)
+    w.writerows(bad_sites)
 
 
-# --------------------------------------------------------------------------
-# 1. sites.csv
-# --------------------------------------------------------------------------
+# ======================================================================
+# 2. site_interventions.csv   (built first -- feeds the enrollment model)
+# ======================================================================
+TARGET_IV = CONFIG["TARGET_VALID_INTERVENTIONS"]
+per_site = TARGET_IV / float(N_SITES)
 
-def build_sites(rng: random.Random) -> tuple[list[list], list[dict]]:
-    """Return (csv_rows, clean_site_registry)."""
-    header_rows: list[list] = []
-    registry: list[dict] = []
+valid_iv = []
+iv_lookup = set()
 
-    start_idx = month_index(*FIRST_ACTIVATION)
-    end_idx = month_index(*LAST_ACTIVATION)
-    span = end_idx - start_idx
+for s in valid_sites:
+    lo, hi = max(s["_act_idx"] + 1, 1), LAST_MONTH_IDX - 1
+    if lo > hi:
+        continue
+    n = int(np.clip(round(rng.normal(per_site, per_site * 0.35)), 1, hi - lo + 1))
+    for mi in sorted(random.sample(range(lo, hi + 1), n)):
+        atype = ACTION_TYPES[int(abs(rng.normal(0, 1)) * 1.4) % 3]
+        base = {"Patient Outreach": 2050, "CRA Visit": 1750, "Site Training": 2300}[atype]
+        valid_iv.append({
+            "intervention_id": None,
+            "site_id": s["site_id"],
+            "month": month_str(mi),
+            "action_type": atype,
+            "cost_usd": int(np.clip(round(rng.normal(base, 380)), 520, 4950)),
+            "duration_days": int(np.clip(round(rng.normal(9, 4.5)), 1, 30)),
+        })
+        iv_lookup.add((s["site_id"], mi))
 
-    countries = list(COUNTRY_CITIES.keys())
-    i = 0
-    for c_pos, country in enumerate(countries):
-        for city_pos, city in enumerate(COUNTRY_CITIES[country]):
-            site_id = f"S{i + 1:03d}"
-            act_idx = start_idx + round(i * span / (N_SITES - 1))
-            act_year, act_month = act_idx // 12, act_idx % 12 + 1
-            act_day = rng.randint(1, 28)
-            activation = date(act_year, act_month, act_day).isoformat()
+# trim down to the exact target
+random.shuffle(valid_iv)
+while len(valid_iv) > TARGET_IV:
+    r = valid_iv.pop()
+    iv_lookup.discard((r["site_id"], month_idx(r["month"])))
 
-            site = {
-                "site_id": site_id,
-                "site_name": f"{NAME_PREFIX[(i * 3) % len(NAME_PREFIX)]} "
-                             f"{NAME_SUFFIX[(i * 7) % len(NAME_SUFFIX)]}",
-                "country": country,
-                "city": city,
-                "site_type": rng.choice(SITE_TYPES),
-                "activation_date": activation,
-                "target_enrollment": rng.randint(60, 130),
-                "status": rng.choice(SITE_STATUS),
-                "_activation_idx": month_index(act_year, act_month),
-            }
-            registry.append(site)
-            i += 1
+valid_iv.sort(key=lambda r: (r["site_id"], r["month"]))
+for n, r in enumerate(valid_iv, start=1):
+    r["intervention_id"] = f"I{n:04d}"
+next_iid = len(valid_iv) + 1
 
-    # ---- deterministic copy used by downstream generators (stays clean) ----
-    clean_registry = [dict(s) for s in registry]
-
-    # ---------------- PLANTED ERRORS (4 affected rows) ----------------
-    # 1. missing city
-    registry[11]["city"] = ""
-    log_error("sites.csv", registry[11]["site_id"], "missing_city",
-              "city field is empty")
-
-    # 2. negative target_enrollment
-    registry[23]["target_enrollment"] = -45
-    log_error("sites.csv", registry[23]["site_id"], "negative_target_enrollment",
-              "target_enrollment = -45")
-
-    # 3. impossible activation date
-    registry[30]["activation_date"] = "2025-13-40"
-    log_error("sites.csv", registry[30]["site_id"], "impossible_date",
-              "activation_date = 2025-13-40 (month 13, day 40)")
-
-    cols = ["site_id", "site_name", "country", "city", "site_type",
-            "activation_date", "target_enrollment", "status"]
-    for s in registry:
-        header_rows.append([s[c] for c in cols])
-
-    # 4. duplicate site_id (appended as an extra conflicting row)
-    dup_src = registry[6]
-    header_rows.append([
-        dup_src["site_id"], "Harbour Clinical Unit", "Spain", "Valencia",
-        "Clinic", "2025-05-12", 85, "Active",
-    ])
-    log_error("sites.csv", dup_src["site_id"], "duplicate_site_id",
-              "site_id repeated with conflicting attributes")
-
-    return header_rows, clean_registry
+# ------------------ planted intervention errors ------------------
+bad_iv = []
 
 
-# --------------------------------------------------------------------------
-# 2. monthly_enrollment.csv
-# --------------------------------------------------------------------------
-
-def simulate_month(rng: random.Random, tenure: int, capacity: float) -> tuple[int, int, int, int]:
-    """Return (screened, screen_failures, enrolled, dropouts) that always satisfy
-    screen_failures + enrolled <= screened."""
-    ramp = min(1.0, 0.35 + 0.18 * tenure)
-    screened = max(0, int(round(rng.gauss(capacity * ramp, 1.8))))
-    if screened == 0:
-        return 0, 0, 0, 0
-    fail_rate = min(0.65, max(0.10, rng.gauss(0.32, 0.10)))
-    screen_failures = int(round(screened * fail_rate))
-    remaining = screened - screen_failures
-    pending = rng.randint(0, 1) if remaining > 1 else 0
-    enrolled = max(0, remaining - pending)
-    dropouts = rng.choice([0, 0, 0, 0, 1]) if tenure > 2 else 0
-    return screened, screen_failures, enrolled, dropouts
+def iv_row(site_id, month, atype="CRA Visit", cost=1800, dur=7, iid=None):
+    global next_iid
+    row = {
+        "intervention_id": iid if iid is not None else f"I{next_iid:04d}",
+        "site_id": site_id, "month": month, "action_type": atype,
+        "cost_usd": cost, "duration_days": dur,
+    }
+    if iid is None:
+        next_iid += 1
+    return row
 
 
-def build_monthly_enrollment(rng: random.Random,
-                             sites: list[dict]) -> tuple[list[list], dict[str, list[str]]]:
-    end_idx = month_index(STUDY_END_YEAR, STUDY_END_MONTH)
-    rows: list[list] = []
-    site_months: dict[str, list[str]] = {}
+# I-01 malformed / duplicate / null intervention_id
+_bad_ids = ["INT-55", "I123", "I12345", "", "i0007", "X0042"]
+for k in range(ERRORS["I01_bad_id"]):
+    src = random.choice(valid_iv)
+    iid = src["intervention_id"] if k % 3 == 0 else _bad_ids[k % len(_bad_ids)]
+    bad_iv.append(iv_row(src["site_id"], month_str(random.randint(1, LAST_MONTH_IDX)), iid=iid))
 
-    for s in sites:
-        capacity = max(2.0, s["target_enrollment"] / 14.0)
-        months = month_range(s["_activation_idx"], end_idx)
-        site_months[s["site_id"]] = months
-        for tenure, m in enumerate(months):
-            sc, sf, en, dr = simulate_month(rng, tenure, capacity)
-            rows.append([s["site_id"], m, sc, sf, en, dr])
+# I-02 orphan site_id
+for k in range(ERRORS["I02_orphan"]):
+    bad_iv.append(iv_row(f"S{random.randint(900, 999)}",
+                         month_str(random.randint(5, LAST_MONTH_IDX))))
 
-    # ---------------- GAPS: remove 15 interior months ----------------
-    eligible = [i for i, r in enumerate(rows)
-                if r[1] != site_months[r[0]][0] and r[1] != site_months[r[0]][-1]]
-    gap_idx = sorted(rng.sample(eligible, N_GAPS), reverse=True)
-    for i in gap_idx:
-        sid, mon = rows[i][0], rows[i][1]
-        log_error("monthly_enrollment.csv", f"{sid}|{mon}", "missing_month_gap",
-                  "row removed - pipeline must impute zeros and flag")
-        rows.pop(i)
+# I-03 invalid action_type
+_bad_actions = ["Phone Call", "Staff Augmentation", "Referral Network", "Email Blast"]
+for k in range(ERRORS["I03_bad_action"]):
+    src = random.choice(valid_iv)
+    bad_iv.append(iv_row(src["site_id"], src["month"],
+                         atype=_bad_actions[k % len(_bad_actions)]))
 
-    # ---------------- PLANTED ERRORS (22 rows) ----------------
-    valid_ids = [s["site_id"] for s in sites]
+# I-04 cost outside 500..5000
+_bad_costs = [-500, -1500, 0, 120, 7500, 99999, 499, 5001]
+for k in range(ERRORS["I04_bad_cost"]):
+    src = random.choice(valid_iv)
+    bad_iv.append(iv_row(src["site_id"], src["month"],
+                         cost=_bad_costs[k % len(_bad_costs)]))
 
-    # a) duplicate (site_id, month) x4
-    for i in rng.sample(range(len(rows)), 4):
-        src = rows[i]
-        rows.append([src[0], src[1], src[2] + 2, src[3], src[4] + 1, src[5]])
-        log_error("monthly_enrollment.csv", f"{src[0]}|{src[1]}",
-                  "duplicate_site_month", "conflicting duplicate composite key")
+# I-05 duration outside 1..30
+_bad_dur = [0, -3, 45, 90, 31, -1]
+for k in range(ERRORS["I05_bad_duration"]):
+    src = random.choice(valid_iv)
+    bad_iv.append(iv_row(src["site_id"], src["month"], dur=_bad_dur[k % len(_bad_dur)]))
 
-    # b) unknown site_id x3
-    for ghost, mon in [("S099", "2025-06"), ("S098", "2026-01"), ("S097", "2026-07")]:
-        rows.append([ghost, mon, 9, 3, 5, 0])
-        log_error("monthly_enrollment.csv", f"{ghost}|{mon}", "unknown_site_id",
-                  "site_id not present in sites.csv")
+# I-06 month before site activation (or malformed month)
+_late = [s for s in valid_sites if s["_act_idx"] >= 10]
+for k in range(ERRORS["I06_before_act"]):
+    s = random.choice(_late)
+    m = month_str(max(0, s["_act_idx"] - random.randint(2, 9))) if k % 4 else "2024/07"
+    bad_iv.append(iv_row(s["site_id"], m))
 
-    # c) negative enrolled x4
-    for i in rng.sample(range(len(rows) - 7), 4):
-        rows[i][4] = -rng.randint(1, 6)
-        log_error("monthly_enrollment.csv", f"{rows[i][0]}|{rows[i][1]}",
-                  "negative_enrolled", f"enrolled = {rows[i][4]}")
+# I-07 duplicate (site_id, month)
+for src in random.sample(valid_iv, ERRORS["I07_dup_key"]):
+    bad_iv.append(iv_row(src["site_id"], src["month"],
+                         atype=src["action_type"], cost=src["cost_usd"],
+                         dur=src["duration_days"]))
 
-    # d) screen_failures + enrolled > screened x4
-    for i in rng.sample(range(len(rows) - 7), 4):
-        rows[i][2] = 4
-        rows[i][3] = 5
-        rows[i][4] = 6
-        log_error("monthly_enrollment.csv", f"{rows[i][0]}|{rows[i][1]}",
-                  "funnel_inconsistency", "screen_failures + enrolled > screened")
-
-    # e) wrong month format x4
-    for i in rng.sample(range(len(rows) - 7), 4):
-        rows[i][1] = rows[i][1].replace("-", "/")
-        log_error("monthly_enrollment.csv", f"{rows[i][0]}|{rows[i][1]}",
-                  "bad_month_format", "month uses YYYY/MM instead of YYYY-MM")
-
-    # f) month before site activation x3
-    for sid in rng.sample(valid_ids, 3):
-        site = next(s for s in sites if s["site_id"] == sid)
-        bad_month = index_to_month(site["_activation_idx"] - 2)
-        rows.append([sid, bad_month, 5, 2, 3, 0])
-        log_error("monthly_enrollment.csv", f"{sid}|{bad_month}",
-                  "month_before_activation", "reporting month precedes activation_date")
-
-    rng.shuffle(rows)
-    return rows, site_months
+IV_COLS = ["intervention_id", "site_id", "month", "action_type", "cost_usd", "duration_days"]
+with open(f"{OUT}/site_interventions.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=IV_COLS)
+    w.writeheader()
+    w.writerows(valid_iv)
+    random.shuffle(bad_iv)
+    w.writerows(bad_iv)
 
 
-# --------------------------------------------------------------------------
-# 3. site_interventions.csv
-# --------------------------------------------------------------------------
+# ======================================================================
+# 3. monthly_enrollment.csv
+# ======================================================================
+TYPE_F = {"Hospital": 1.0, "Research Centre": 0.5, "Clinic": 0.0}
+TARGET_EN = CONFIG["TARGET_VALID_ENROLLMENT_ROWS"]
+N_GAPS = CONFIG["N_GAP_MONTHS"]
 
-def build_interventions(rng: random.Random,
-                        sites: list[dict],
-                        site_months: dict[str, list[str]]) -> list[list]:
-    records: list[dict] = []
-    used_keys: set[tuple[str, str]] = set()
+# build the full panel
+panel_by_site = {}
+for s in valid_sites:
+    start = s["_act_idx"]
+    end = LAST_MONTH_IDX
+    if s["status"] == "Closed":
+        end = max(start, LAST_MONTH_IDX - int(np.clip(round(rng.normal(9, 4)), 1, 20)))
+    panel_by_site[s["site_id"]] = list(range(start, end + 1))
 
-    for s in sites:
-        for tenure, m in enumerate(site_months[s["site_id"]]):
-            if tenure == 0:
-                continue                                  # no action in activation month
-            if rng.random() > 0.42:
-                continue
-            action = rng.choice(list(VALID_ACTIONS.keys()))
-            cmin, cmax, dmin, dmax = VALID_ACTIONS[action]
-            records.append({
-                "site_id": s["site_id"], "month": m, "action_type": action,
-                "cost_usd": rng.randrange(cmin, cmax, 50),
-                "duration_days": rng.randint(dmin, dmax),
-            })
-            used_keys.add((s["site_id"], m))
+total_rows = sum(len(v) for v in panel_by_site.values())
+need = TARGET_EN + N_GAPS
 
-    records.sort(key=lambda r: (r["month"], r["site_id"]))
+# trim the longest series until the panel matches the requested size
+while total_rows > need:
+    biggest = max(panel_by_site, key=lambda k: len(panel_by_site[k]))
+    if len(panel_by_site[biggest]) <= 6:
+        break
+    panel_by_site[biggest].pop()
+    total_rows -= 1
 
-    # ---------------- PLANTED ERRORS (10 rows) ----------------
-    bad: list[dict] = []
+# or extend backwards is not allowed (E-06), so extend by adding sites' tails
+if total_rows < need:
+    print(f"[warn] panel only {total_rows} rows; "
+          f"increase N_VALID_SITES or widen the study window to reach {need}.")
 
-    # a) unknown action_type x3
-    for act in ["Phone Call", "Email Blast", "Newsletter Drop"]:
-        src = rng.choice(records)
-        bad.append({"site_id": src["site_id"], "month": "2026-05",
-                    "action_type": act, "cost_usd": 400, "duration_days": 2})
-        log_error("site_interventions.csv", f"{src['site_id']}|2026-05",
-                  "unknown_action_type", f"action_type = '{act}' not in approved set")
+panel = [(s, mi) for s in valid_sites for mi in panel_by_site[s["site_id"]]]
+panel.sort(key=lambda t: (t[0]["site_id"], t[1]))
 
-    # b) negative cost_usd x2
-    for i in rng.sample(range(len(records)), 2):
-        records[i]["cost_usd"] = -abs(records[i]["cost_usd"])
-        log_error("site_interventions.csv",
-                  f"{records[i]['site_id']}|{records[i]['month']}",
-                  "negative_cost", f"cost_usd = {records[i]['cost_usd']}")
+valid_rows = []
+for s, mi in panel:
+    tenure = mi - s["_act_idx"]
+    has_iv = 1 if (s["site_id"], mi) in iv_lookup else 0
 
-    # c) unknown site_id x2
-    for ghost, mon in [("S099", "2025-09"), ("S101", "2026-02")]:
-        bad.append({"site_id": ghost, "month": mon, "action_type": "CRA Visit",
-                    "cost_usd": 2100, "duration_days": 3})
-        log_error("site_interventions.csv", f"{ghost}|{mon}", "unknown_site_id",
-                  "site_id not present in sites.csv")
+    mu = (1.20
+          + 0.0180 * s["target_enrollment"]
+          + 0.9500 * has_iv
+          + 0.6000 * TYPE_F[s["site_type"]]
+          - 0.0350 * min(tenure, 48)
+          + 0.4000 * s["_q"])
 
-    # d) duplicate (site_id, month) x3
-    for src in rng.sample(records, 3):
-        bad.append({"site_id": src["site_id"], "month": src["month"],
-                    "action_type": "Protocol Training",
-                    "cost_usd": 1100, "duration_days": 2})
-        log_error("site_interventions.csv", f"{src['site_id']}|{src['month']}",
-                  "duplicate_site_month", "two actions logged for same site-month")
+    screened = int(np.clip(round(mu + rng.normal(0, 1.10)), 0, 13))
+    sf = int(np.clip(round(0.33 * screened + rng.normal(0, 0.80)), 0, min(5, screened)))
+    enrolled = int(np.clip(round(0.62 * (screened - sf) + rng.normal(0, 0.70)),
+                           0, min(7, screened - sf)))
+    dropouts = int(np.clip(round(0.10 * enrolled + rng.normal(0, 0.45)), 0, 2))
 
-    all_recs = records + bad
-    rng.shuffle(all_recs)
+    valid_rows.append({
+        "site_id": s["site_id"], "month": month_str(mi),
+        "screened": screened, "screen_failures": sf,
+        "enrolled": enrolled, "dropouts": dropouts,
+    })
 
-    rows = []
-    for n, r in enumerate(all_recs, start=1):
-        rows.append([f"I{n:04d}", r["site_id"], r["month"],
-                     r["action_type"], r["cost_usd"], r["duration_days"]])
-    return rows
+# ---- E-07: punch interior gaps (flag + zero-fill, never reject) ----
+by_site = {}
+for idx, r in enumerate(valid_rows):
+    by_site.setdefault(r["site_id"], []).append(idx)
+
+eligible = [k for k, v in by_site.items() if len(v) >= 10]
+gap_idx, gap_sites = set(), set()
+for sid in random.sample(eligible, min(N_GAPS, len(eligible))):
+    gap_idx.add(random.choice(by_site[sid][3:-3]))
+    gap_sites.add(sid)
+
+valid_rows = [r for i, r in enumerate(valid_rows) if i not in gap_idx]
+
+# ------------------- planted enrollment errors -------------------
+bad_en = []
 
 
-# --------------------------------------------------------------------------
+def en_row(site_id, month, sc=6, sf=2, en=3, dr=0):
+    return {"site_id": site_id, "month": month, "screened": sc,
+            "screen_failures": sf, "enrolled": en, "dropouts": dr}
+
+
+# E-01 orphan site_id
+for k in range(ERRORS["E01_orphan"]):
+    bad_en.append(en_row(f"S{random.randint(900, 999)}",
+                         month_str(random.randint(3, LAST_MONTH_IDX))))
+
+# E-02 malformed month
+_bad_months = ["2024/05", "Feb-2024", "2024-13", "202405", "2024-00", "15-2024",
+               "2024-5", "MAY2024", "2024-22", "unknown", "", "2024-02-15"]
+for k in range(ERRORS["E02_bad_month"]):
+    bad_en.append(en_row(random.choice(valid_sites)["site_id"],
+                         _bad_months[k % len(_bad_months)]))
+
+# E-03 duplicate (site_id, month)
+for src in random.sample(valid_rows, ERRORS["E03_dup_key"]):
+    bad_en.append(dict(src))
+
+# E-04 negative / non-integer counts
+for k in range(ERRORS["E04_negative"]):
+    s = random.choice(valid_sites)
+    m = month_str(random.randint(s["_act_idx"], LAST_MONTH_IDX))
+    if k % 3 == 0:
+        bad_en.append(en_row(s["site_id"], m, 7, 2, -random.randint(1, 4), 0))
+    elif k % 3 == 1:
+        bad_en.append(en_row(s["site_id"], m, -5, 1, 2, 0))
+    else:
+        bad_en.append(en_row(s["site_id"], m, 8, 3, 4, -2))
+
+# E-05 screen_failures + enrolled > screened
+for k in range(ERRORS["E05_sum_violation"]):
+    s = random.choice(valid_sites)
+    bad_en.append(en_row(s["site_id"],
+                         month_str(random.randint(s["_act_idx"], LAST_MONTH_IDX)),
+                         4, 3, 4, 0))
+
+# E-06 month before activation / after 2026-10
+for k in range(ERRORS["E06_before_act"]):
+    s = random.choice(_late)
+    if k % 5 == 0:
+        bad_en.append(en_row(s["site_id"], "2026-12"))
+    else:
+        bad_en.append(en_row(s["site_id"],
+                             month_str(max(0, s["_act_idx"] - random.randint(2, 9)))))
+
+EN_COLS = ["site_id", "month", "screened", "screen_failures", "enrolled", "dropouts"]
+with open(f"{OUT}/monthly_enrollment.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=EN_COLS)
+    w.writeheader()
+    w.writerows(valid_rows)
+    random.shuffle(bad_en)
+    w.writerows(bad_en)
+
+
+# ======================================================================
 # 4. study_info.csv
-# --------------------------------------------------------------------------
-
-def build_study_info() -> list[list]:
-    return [["ST-001", "CARDIO-PRIME Trial", "Phase III",
-             "2025-01-01", "2027-06-30", TOTAL_TARGET_ENROLLMENT]]
-
-
-# --------------------------------------------------------------------------
-# Main
-# --------------------------------------------------------------------------
-
-def main() -> None:
-    ap = argparse.ArgumentParser(description="Generate synthetic clinical trial datasets.")
-    ap.add_argument("--outdir", default="./data", help="output directory")
-    ap.add_argument("--seed", type=int, default=42, help="random seed")
-    args = ap.parse_args()
-
-    os.makedirs(args.outdir, exist_ok=True)
-    rng = random.Random(args.seed)
-    print(f"Generating datasets in '{args.outdir}' (seed={args.seed})")
-
-    site_rows, sites = build_sites(rng)
-    write_csv(os.path.join(args.outdir, "sites.csv"),
-              ["site_id", "site_name", "country", "city", "site_type",
-               "activation_date", "target_enrollment", "status"], site_rows)
-
-    enr_rows, site_months = build_monthly_enrollment(rng, sites)
-    write_csv(os.path.join(args.outdir, "monthly_enrollment.csv"),
-              ["site_id", "month", "screened", "screen_failures", "enrolled", "dropouts"],
-              enr_rows)
-
-    iv_rows = build_interventions(rng, sites, site_months)
-    write_csv(os.path.join(args.outdir, "site_interventions.csv"),
-              ["intervention_id", "site_id", "month", "action_type",
-               "cost_usd", "duration_days"], iv_rows)
-
-    write_csv(os.path.join(args.outdir, "study_info.csv"),
-              ["study_id", "study_name", "phase", "start_date",
-               "planned_end_date", "total_target_enrollment"], build_study_info())
-
-    with open(os.path.join(args.outdir, "planted_errors.csv"), "w",
-              newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["file", "row_reference", "error_type", "detail"])
-        w.writeheader()
-        w.writerows(PLANTED)
-    print(f"  wrote {'planted_errors.csv':<24} {len(PLANTED):>5} data rows")
-
-    site_target_sum = sum(s["target_enrollment"] for s in sites)
-    print("\nReconciliation reference")
-    print(f"  sum(site target_enrollment) = {site_target_sum}")
-    print(f"  study total_target_enrollment = {TOTAL_TARGET_ENROLLMENT}")
-    print(f"  variance = {site_target_sum - TOTAL_TARGET_ENROLLMENT} "
-          f"(expected to be flagged by the reconciliation check)")
+# ======================================================================
+with open(f"{OUT}/study_info.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.writer(f)
+    w.writerow(["study_id", "study_name", "phase", "start_date",
+                "planned_end_date", "total_target_enrollment"])
+    w.writerow(["ST-001", "CARDIO-PRIME Trial", "Phase III",
+                f"{BASE_YEAR}-01-01", "2027-12-31", TOTAL_TARGET])
 
 
-if __name__ == "__main__":
-    main()
+# ======================================================================
+# 5. Summary + optional regression sanity check
+# ======================================================================
+print("=" * 62)
+print(f"Study window            : {month_str(0)} .. {month_str(LAST_MONTH_IDX)} "
+      f"({N_MONTHS} months)")
+print(f"sites.csv               : {len(valid_sites) + len(bad_sites):>6} rows "
+      f"({len(valid_sites)} valid / {len(bad_sites)} rejected)")
+print(f"monthly_enrollment.csv  : {len(valid_rows) + len(bad_en):>6} rows "
+      f"({len(valid_rows)} valid / {len(bad_en)} rejected)")
+print(f"site_interventions.csv  : {len(valid_iv) + len(bad_iv):>6} rows "
+      f"({len(valid_iv)} valid / {len(bad_iv)} rejected)")
+print(f"study_info.csv          : {1:>6} row")
+print(f"E-07 gap months planted : {len(gap_idx)} (flag, do NOT reject)")
+print(f"total_target_enrollment : {TOTAL_TARGET}  "
+      f"(T-03 {'WARNING expected' if CONFIG['TRIP_T03_WARNING'] else 'passes'})")
+print("=" * 62)
+
+if CONFIG["RUN_REGRESSION_CHECK"]:
+    site_map = {s["site_id"]: s for s in valid_sites}
+    X, y = [], []
+    for r in valid_rows:
+        s = site_map[r["site_id"]]
+        mi = month_idx(r["month"])
+        X.append([1.0,
+                  s["target_enrollment"],
+                  1.0 if (s["site_id"], mi) in iv_lookup else 0.0,
+                  TYPE_F[s["site_type"]],
+                  min(mi - s["_act_idx"], 48)])
+        y.append(r["enrolled"])
+    X, y = np.array(X), np.array(y, dtype=float)
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    pred = X @ beta
+    r2 = 1 - ((y - pred) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+    names = ["intercept", "target_enrollment", "has_intervention",
+             "site_type_factor", "tenure_months"]
+    print("OLS sanity check  (label = enrolled)")
+    for n, b in zip(names, beta):
+        print(f"   {n:<20} {b:+.4f}")
+    print(f"   R^2                  {r2:.4f}")

@@ -1,42 +1,256 @@
 site_id,site_name,country,city,site_type,activation_date,target_enrollment,status
-S001,Marina Research Centre,India,Chennai,Hospital,2025-01-21,63,Closed
-S002,Cedar Park Medical Institute,India,Mumbai,Clinic,2025-01-09,88,Active
-S003,Greenfield Trial Site,India,Hyderabad,Hospital,2025-02-24,129,Active
-S004,Crestwood Clinical Unit,India,Pune,Private Practice,2025-02-19,64,Active
-S005,Northside Health Campus,India,Bengaluru,Clinic,2025-02-03,89,On Hold
-S006,Summit Research Centre,Germany,Berlin,Hospital,2025-03-20,85,Closed
-S007,Westgate Medical Institute,Germany,Munich,Private Practice,2025-03-21,88,Enrolling
-S008,Riverside Trial Site,Germany,Hamburg,Academic Center,2025-04-19,60,Active
-S009,Lakeview Clinical Unit,Germany,Cologne,Private Practice,2025-04-23,103,Active
-S010,Harbour Health Campus,Germany,Leipzig,Clinic,2025-04-05,103,Active
-S011,Marina Research Centre,United States,Boston,Private Practice,2025-05-03,72,Active
-S012,Cedar Park Medical Institute,United States,,Academic Center,2025-05-28,93,Active
-S013,Greenfield Trial Site,United States,Houston,Private Practice,2025-05-24,128,Active
-S014,Crestwood Clinical Unit,United States,Atlanta,Hospital,2025-06-13,130,Active
-S015,Northside Health Campus,United States,Seattle,Academic Center,2025-06-27,84,Closed
-S016,Summit Research Centre,Brazil,Sao Paulo,Hospital,2025-06-03,89,Active
-S017,Westgate Medical Institute,Brazil,Rio de Janeiro,Clinic,2025-07-03,72,Enrolling
-S018,Riverside Trial Site,Brazil,Curitiba,Private Practice,2025-07-09,106,Active
-S019,Lakeview Clinical Unit,Brazil,Recife,Academic Center,2025-07-12,86,Closed
-S020,Harbour Health Campus,Brazil,Porto Alegre,Hospital,2025-08-09,81,On Hold
-S021,Marina Research Centre,Japan,Tokyo,Clinic,2025-08-24,80,Enrolling
-S022,Cedar Park Medical Institute,Japan,Osaka,Academic Center,2025-09-13,88,Closed
-S023,Greenfield Trial Site,Japan,Nagoya,Hospital,2025-09-11,89,Active
-S024,Crestwood Clinical Unit,Japan,Fukuoka,Academic Center,2025-09-26,-45,Active
-S025,Northside Health Campus,Japan,Sapporo,Clinic,2025-10-03,100,Active
-S026,Summit Research Centre,Poland,Warsaw,Private Practice,2025-10-21,110,Closed
-S027,Westgate Medical Institute,Poland,Krakow,Clinic,2025-10-15,93,Active
-S028,Riverside Trial Site,Poland,Gdansk,Academic Center,2025-11-08,114,On Hold
-S029,Lakeview Clinical Unit,Poland,Wroclaw,Academic Center,2025-11-13,88,Active
-S030,Harbour Health Campus,Poland,Poznan,Private Practice,2025-11-17,71,Active
-S031,Marina Research Centre,Spain,Madrid,Hospital,2025-13-40,79,Closed
-S032,Cedar Park Medical Institute,Spain,Barcelona,Private Practice,2025-12-06,68,Enrolling
-S033,Greenfield Trial Site,Spain,Valencia,Private Practice,2025-12-13,127,Active
-S034,Crestwood Clinical Unit,Spain,Seville,Hospital,2026-01-18,74,Closed
-S035,Northside Health Campus,Spain,Bilbao,Academic Center,2026-01-18,103,Active
-S036,Summit Research Centre,South Africa,Cape Town,Private Practice,2026-02-10,80,Enrolling
-S037,Westgate Medical Institute,South Africa,Johannesburg,Academic Center,2026-02-01,124,Active
-S038,Riverside Trial Site,South Africa,Durban,Hospital,2026-02-17,98,Closed
-S039,Lakeview Clinical Unit,South Africa,Pretoria,Clinic,2026-03-17,79,Active
-S040,Harbour Health Campus,South Africa,Gqeberha,Clinic,2026-03-25,129,On Hold
-S007,Harbour Clinical Unit,Spain,Valencia,Clinic,2025-05-12,85,Active
+S001,Kolkata Hospital 001,India,Kolkata,Hospital,2022-01-18,49,Active
+S002,Frankfurt Hospital 002,Germany,Frankfurt,Hospital,2026-03-22,73,Closed
+S003,Denver Research Centre 003,USA,Denver,Research Centre,2024-09-26,131,Active
+S004,London Hospital 004,UK,London,Hospital,2023-07-04,96,Active
+S005,Sao Paulo Hospital 005,Brazil,Sao Paulo,Hospital,2024-07-06,100,Active
+S006,Valencia Clinic 006,Spain,Valencia,Clinic,2022-10-17,117,Active
+S007,Warsaw Clinic 007,Poland,Warsaw,Clinic,2024-05-23,104,Active
+S008,Nagoya Clinic 008,Japan,Nagoya,Clinic,2022-09-02,58,Active
+S009,Kolkata Hospital 009,India,Kolkata,Hospital,2024-08-10,112,Active
+S010,Frankfurt Clinic 010,Germany,Frankfurt,Clinic,2024-06-02,126,Active
+S011,Boston Hospital 011,USA,Boston,Hospital,2023-02-28,76,Active
+S012,Bristol Clinic 012,UK,Bristol,Clinic,2025-11-17,59,Active
+S013,Sao Paulo Hospital 013,Brazil,Sao Paulo,Hospital,2022-12-21,94,Active
+S014,Valencia Hospital 014,Spain,Valencia,Hospital,2022-01-11,51,Active
+S015,Krakow Hospital 015,Poland,Krakow,Hospital,2025-07-09,108,Active
+S016,Fukuoka Clinic 016,Japan,Fukuoka,Clinic,2023-07-10,112,Active
+S017,Bengaluru Hospital 017,India,Bengaluru,Hospital,2023-07-01,153,Active
+S018,Berlin Research Centre 018,Germany,Berlin,Research Centre,2023-08-21,146,Active
+S019,Denver Clinic 019,USA,Denver,Clinic,2024-06-28,109,Closed
+S020,Bristol Hospital 020,UK,Bristol,Hospital,2025-10-01,143,Active
+S021,Sao Paulo Research Centre 021,Brazil,Sao Paulo,Research Centre,2023-04-15,129,Active
+S022,Barcelona Clinic 022,Spain,Barcelona,Clinic,2023-10-19,116,Active
+S023,Gdansk Clinic 023,Poland,Gdansk,Clinic,2023-05-21,95,Active
+S024,Fukuoka Hospital 024,Japan,Fukuoka,Hospital,2024-03-26,110,Active
+S025,Hyderabad Hospital 025,India,Hyderabad,Hospital,2022-10-24,122,Active
+S026,Hamburg Clinic 026,Germany,Hamburg,Clinic,2024-10-04,118,Active
+S027,Denver Hospital 027,USA,Denver,Hospital,2022-01-02,80,Active
+S028,London Hospital 028,UK,London,Hospital,2023-05-19,100,Active
+S029,Curitiba Clinic 029,Brazil,Curitiba,Clinic,2025-05-03,123,Active
+S030,Madrid Hospital 030,Spain,Madrid,Hospital,2024-11-19,93,Active
+S031,Krakow Hospital 031,Poland,Krakow,Hospital,2023-09-22,100,Closed
+S032,Fukuoka Hospital 032,Japan,Fukuoka,Hospital,2024-04-26,54,Active
+S033,Pune Hospital 033,India,Pune,Hospital,2024-04-25,127,Active
+S034,Cologne Hospital 034,Germany,Cologne,Hospital,2022-02-13,36,Active
+S035,Houston Hospital 035,USA,Houston,Hospital,2023-04-10,61,Active
+S036,Leeds Hospital 036,UK,Leeds,Hospital,2025-08-20,154,Active
+S037,Recife Clinic 037,Brazil,Recife,Clinic,2022-06-21,136,Active
+S038,Barcelona Clinic 038,Spain,Barcelona,Clinic,2022-01-27,73,Closed
+S039,Warsaw Research Centre 039,Poland,Warsaw,Research Centre,2024-07-22,74,Closed
+S040,Osaka Clinic 040,Japan,Osaka,Clinic,2025-03-02,117,Active
+S041,Pune Hospital 041,India,Pune,Hospital,2023-04-05,60,Active
+S042,Berlin Clinic 042,Germany,Berlin,Clinic,2023-11-24,115,Active
+S043,Atlanta Hospital 043,USA,Atlanta,Hospital,2024-06-05,73,Active
+S044,Bristol Clinic 044,UK,Bristol,Clinic,2022-12-06,127,Active
+S045,Rio de Janeiro Hospital 045,Brazil,Rio de Janeiro,Hospital,2025-06-06,87,Active
+S046,Valencia Hospital 046,Spain,Valencia,Hospital,2025-01-11,78,Closed
+S047,Wroclaw Research Centre 047,Poland,Wroclaw,Research Centre,2024-03-17,91,Active
+S048,Fukuoka Hospital 048,Japan,Fukuoka,Hospital,2024-05-16,74,Active
+S049,Chennai Clinic 049,India,Chennai,Clinic,2023-05-03,93,Active
+S050,Frankfurt Hospital 050,Germany,Frankfurt,Hospital,2024-03-16,98,Active
+S051,Seattle Hospital 051,USA,Seattle,Hospital,2025-01-17,155,Active
+S052,Manchester Clinic 052,UK,Manchester,Clinic,2022-08-17,149,Active
+S053,Rio de Janeiro Clinic 053,Brazil,Rio de Janeiro,Clinic,2023-09-01,122,Active
+S054,Seville Clinic 054,Spain,Seville,Clinic,2024-03-24,71,Closed
+S055,Warsaw Hospital 055,Poland,Warsaw,Hospital,2023-05-20,103,Active
+S056,Nagoya Hospital 056,Japan,Nagoya,Hospital,2023-10-23,107,Active
+S057,Hyderabad Hospital 057,India,Hyderabad,Hospital,2024-04-06,97,Active
+S058,Frankfurt Hospital 058,Germany,Frankfurt,Hospital,2023-01-06,93,Active
+S059,Boston Research Centre 059,USA,Boston,Research Centre,2022-01-25,105,Active
+S060,London Hospital 060,UK,London,Hospital,2022-10-28,124,Closed
+S061,Curitiba Clinic 061,Brazil,Curitiba,Clinic,2023-07-03,91,Active
+S062,Barcelona Hospital 062,Spain,Barcelona,Hospital,2024-01-23,135,Active
+S063,Gdansk Clinic 063,Poland,Gdansk,Clinic,2023-09-25,90,Closed
+S064,Nagoya Clinic 064,Japan,Nagoya,Clinic,2022-02-01,57,Closed
+S065,Kolkata Research Centre 065,India,Kolkata,Research Centre,2024-05-08,84,Active
+S066,Hamburg Hospital 066,Germany,Hamburg,Hospital,2023-04-07,109,Active
+S067,Boston Research Centre 067,USA,Boston,Research Centre,2024-10-25,90,Active
+S068,Bristol Hospital 068,UK,Bristol,Hospital,2023-02-12,106,Active
+S069,Sao Paulo Hospital 069,Brazil,Sao Paulo,Hospital,2023-11-23,122,Active
+S070,Seville Hospital 070,Spain,Seville,Hospital,2023-04-22,64,Active
+S071,Warsaw Hospital 071,Poland,Warsaw,Hospital,2024-09-12,73,Closed
+S072,Tokyo Clinic 072,Japan,Tokyo,Clinic,2024-02-20,43,Active
+S073,Hyderabad Hospital 073,India,Hyderabad,Hospital,2024-07-24,113,Closed
+S074,Munich Clinic 074,Germany,Munich,Clinic,2022-08-06,56,Active
+S075,Houston Hospital 075,USA,Houston,Hospital,2024-01-11,63,Active
+S076,Glasgow Hospital 076,UK,Glasgow,Hospital,2024-02-19,136,Active
+S077,Curitiba Clinic 077,Brazil,Curitiba,Clinic,2022-08-23,56,Closed
+S078,Seville Hospital 078,Spain,Seville,Hospital,2024-10-05,40,Active
+S079,Krakow Hospital 079,Poland,Krakow,Hospital,2023-04-12,107,Active
+S080,Osaka Clinic 080,Japan,Osaka,Clinic,2025-01-09,85,Active
+S081,Chennai Hospital 081,India,Chennai,Hospital,2024-09-23,93,Active
+S082,Berlin Clinic 082,Germany,Berlin,Clinic,2023-03-10,143,Active
+S083,Seattle Hospital 083,USA,Seattle,Hospital,2022-01-14,155,Active
+S084,Manchester Clinic 084,UK,Manchester,Clinic,2024-04-15,102,Active
+S085,Rio de Janeiro Hospital 085,Brazil,Rio de Janeiro,Hospital,2022-06-04,77,Active
+S086,Valencia Clinic 086,Spain,Valencia,Clinic,2022-07-08,84,Active
+S087,Warsaw Clinic 087,Poland,Warsaw,Clinic,2022-07-03,36,Active
+S088,Nagoya Clinic 088,Japan,Nagoya,Clinic,2025-09-27,125,Active
+S089,Chennai Hospital 089,India,Chennai,Hospital,2024-12-08,137,Active
+S090,Frankfurt Hospital 090,Germany,Frankfurt,Hospital,2022-01-13,124,Active
+S091,Chicago Hospital 091,USA,Chicago,Hospital,2024-02-19,63,Active
+S092,Manchester Hospital 092,UK,Manchester,Hospital,2022-11-19,66,Active
+S093,Sao Paulo Hospital 093,Brazil,Sao Paulo,Hospital,2023-07-08,45,Active
+S094,Valencia Research Centre 094,Spain,Valencia,Research Centre,2022-02-18,123,Active
+S095,Krakow Clinic 095,Poland,Krakow,Clinic,2023-07-09,73,Active
+S096,Tokyo Hospital 096,Japan,Tokyo,Hospital,2024-06-03,106,Active
+S097,Kolkata Clinic 097,India,Kolkata,Clinic,2024-12-15,106,Active
+S098,Berlin Hospital 098,Germany,Berlin,Hospital,2025-03-20,107,Active
+S099,Chicago Hospital 099,USA,Chicago,Hospital,2025-03-09,98,Active
+S100,London Clinic 100,UK,London,Clinic,2023-03-14,98,Active
+S101,Rio de Janeiro Clinic 101,Brazil,Rio de Janeiro,Clinic,2026-03-15,88,Active
+S102,Madrid Hospital 102,Spain,Madrid,Hospital,2023-09-25,116,Active
+S103,Krakow Clinic 103,Poland,Krakow,Clinic,2023-10-14,130,Active
+S104,Tokyo Clinic 104,Japan,Tokyo,Clinic,2023-01-11,82,Active
+S105,Hyderabad Research Centre 105,India,Hyderabad,Research Centre,2022-01-11,115,Active
+S106,Berlin Clinic 106,Germany,Berlin,Clinic,2023-11-20,155,Active
+S107,Boston Hospital 107,USA,Boston,Hospital,2022-01-20,57,Closed
+S108,Leeds Clinic 108,UK,Leeds,Clinic,2026-01-22,120,Active
+S109,Sao Paulo Research Centre 109,Brazil,Sao Paulo,Research Centre,2023-02-20,50,Active
+S110,Valencia Research Centre 110,Spain,Valencia,Research Centre,2022-12-24,77,Active
+S111,Warsaw Hospital 111,Poland,Warsaw,Hospital,2024-05-06,70,Closed
+S112,Nagoya Hospital 112,Japan,Nagoya,Hospital,2023-03-08,103,Closed
+S113,Mumbai Clinic 113,India,Mumbai,Clinic,2024-12-03,57,Active
+S114,Hamburg Clinic 114,Germany,Hamburg,Clinic,2023-05-03,125,Active
+S115,Atlanta Hospital 115,USA,Atlanta,Hospital,2023-02-22,45,Active
+S116,London Clinic 116,UK,London,Clinic,2025-03-22,100,Active
+S117,Recife Hospital 117,Brazil,Recife,Hospital,2025-02-10,89,Active
+S118,Seville Hospital 118,Spain,Seville,Hospital,2022-06-06,110,Active
+S119,Krakow Hospital 119,Poland,Krakow,Hospital,2024-10-15,142,Active
+S120,Osaka Hospital 120,Japan,Osaka,Hospital,2022-01-18,94,Active
+S121,Hyderabad Hospital 121,India,Hyderabad,Hospital,2022-11-28,70,Active
+S122,Munich Hospital 122,Germany,Munich,Hospital,2022-12-28,71,Active
+S123,Chicago Hospital 123,USA,Chicago,Hospital,2024-11-15,36,Closed
+S124,Manchester Hospital 124,UK,Manchester,Hospital,2022-05-12,135,Active
+S125,Sao Paulo Research Centre 125,Brazil,Sao Paulo,Research Centre,2025-03-05,124,Active
+S126,Barcelona Hospital 126,Spain,Barcelona,Hospital,2024-07-01,71,Active
+S127,Krakow Research Centre 127,Poland,Krakow,Research Centre,2025-11-20,100,Active
+S128,Osaka Hospital 128,Japan,Osaka,Hospital,2024-06-08,111,Active
+S129,Hyderabad Clinic 129,India,Hyderabad,Clinic,2023-08-02,95,Closed
+S130,Hamburg Clinic 130,Germany,Hamburg,Clinic,2022-05-06,40,Closed
+S131,Houston Clinic 131,USA,Houston,Clinic,2022-05-13,77,Active
+S132,Leeds Clinic 132,UK,Leeds,Clinic,2024-11-04,110,Active
+S133,Curitiba Hospital 133,Brazil,Curitiba,Hospital,2022-11-13,63,Active
+S134,Valencia Clinic 134,Spain,Valencia,Clinic,2024-07-03,155,Active
+S135,Gdansk Hospital 135,Poland,Gdansk,Hospital,2023-06-10,84,Active
+S136,Tokyo Research Centre 136,Japan,Tokyo,Research Centre,2022-01-11,125,Active
+S137,Kolkata Hospital 137,India,Kolkata,Hospital,2023-07-18,85,Active
+S138,Cologne Research Centre 138,Germany,Cologne,Research Centre,2023-08-25,120,Active
+S139,Chicago Hospital 139,USA,Chicago,Hospital,2023-05-23,106,Active
+S140,Glasgow Hospital 140,UK,Glasgow,Hospital,2022-01-26,109,Active
+S141,Sao Paulo Research Centre 141,Brazil,Sao Paulo,Research Centre,2022-09-24,80,Active
+S142,Madrid Hospital 142,Spain,Madrid,Hospital,2023-11-16,82,Closed
+S143,Wroclaw Clinic 143,Poland,Wroclaw,Clinic,2025-08-07,110,Active
+S144,Fukuoka Hospital 144,Japan,Fukuoka,Hospital,2023-02-02,58,Active
+S145,Hyderabad Clinic 145,India,Hyderabad,Clinic,2024-09-21,120,Active
+S146,Berlin Hospital 146,Germany,Berlin,Hospital,2023-10-15,110,Active
+S147,Houston Hospital 147,USA,Houston,Hospital,2022-10-26,114,Active
+S148,Bristol Hospital 148,UK,Bristol,Hospital,2022-04-28,93,Active
+S149,Rio de Janeiro Hospital 149,Brazil,Rio de Janeiro,Hospital,2024-04-22,51,Active
+S150,Madrid Hospital 150,Spain,Madrid,Hospital,2023-11-28,122,Active
+S205,Site 205,Spain,Madrid,Research Centre,2021-13-01,90,Active
+S227,Site 227,UK,London,Research Centre,2025-09-20,98,Not Enrolled
+S196,Site 196,Brazil,Curitiba,Hospital,2026-02-30,86,Active
+S140,Glasgow Hospital 140 (Annex),UK,Glasgow,Hospital,2022-01-26,109,Active
+S172,Site 172,Mexico,Unknown,Clinic,2024-01-08,106,Active
+S164,,Brazil,Rio de Janeiro,Hospital,2025-10-21,115,Active
+S231,Site 231,Japan,Fukuoka,Hospital,2023-12-14,150,
+S221,Site 221,Spain,Barcelona,Clinic,2023-10-03,-300,Active
+S219,Site 219,UK,Glasgow,Hospital,2024-01-06,-25,Active
+S170,Site 170,South Africa,Unknown,Research Centre,2025-08-05,48,Active
+S218,Site 218,USA,Atlanta,Research Centre,2023-03-17,19,Active
+S209,Site 209,Germany,Frankfurt,Clinic,2020-06-10,90,Active
+S132,Leeds Clinic 132 (Annex),UK,Leeds,Clinic,2024-11-04,110,Active
+S153,Site 153,Germany,,Hospital,2024-12-07,149,Active
+S155,Site 155,UK,,Hospital,2025-02-23,40,Active
+S197,Site 197,Spain,Barcelona,Research Centre,2021-13-01,102,Active
+S225,Site 225,Germany,Cologne,Hospital,2025-07-03,1000,Active
+S202,Site 202,USA,Houston,Clinic,,119,Active
+S160,,India,Hyderabad,Research Centre,2023-09-04,128,Active
+S237,Site 237,Spain,Barcelona,Clinic,2024-04-04,49,
+S203,Site 203,UK,London,Hospital,31-12-2025,121,Active
+S206,Site 206,Poland,Gdansk,Clinic,2027-09-31,122,Active
+S199,Site 199,Japan,Fukuoka,Hospital,not-a-date,46,Active
+S168,Site 168,Mexico,Unknown,Research Centre,2023-09-10,129,Active
+S146,Berlin Hospital 146 (Annex),Germany,Berlin,Hospital,2023-10-15,110,Active
+S238,Site 238,Poland,Wroclaw,Hospital,2023-03-22,129,On Hold
+S213,Site 213,Spain,Seville,Hospital,2022-07-21,-300,Active
+S228,Site 228,Brazil,Curitiba,Hospital,2022-06-11,114,Pending
+S036,Leeds Hospital 036 (Annex),UK,Leeds,Hospital,2025-08-20,154,Active
+S169,Site 169,Russia,Unknown,Hospital,2022-05-02,68,Active
+S163,Site 163,UK,,Research Centre,2023-08-01,83,Active
+S216,Site 216,India,Kolkata,Clinic,2025-08-27,450,Active
+S207,Site 207,Japan,Nagoya,Hospital,not-a-date,132,Active
+S156,,Brazil,Curitiba,Clinic,2022-09-19,115,Active
+S157,Site 157,Spain,,Research Centre,2023-08-27,113,Active
+S200,Site 200,India,Hyderabad,Research Centre,2027-01-15,65,Active
+S185,Site 185,Germany,Cologne,Pharmacy,2024-05-20,122,Active
+S239,Site 239,Japan,Nagoya,Hospital,2023-11-06,148,Not Enrolled
+S186,Site 186,USA,Denver,Mobile Unit,2024-06-07,75,Active
+S152,,India,Chennai,Hospital,2024-09-13,138,Active
+S189,Site 189,Spain,Seville,Mobile Unit,2022-10-27,120,Active
+S230,Site 230,Poland,Krakow,Research Centre,2022-07-12,83,ACTIVE?
+S181,Site 181,Spain,Valencia,Private Practice,2025-10-01,98,Active
+S212,Site 212,Brazil,Rio de Janeiro,Clinic,2022-10-01,-1,Active
+S232,Site 232,India,Chennai,Research Centre,2023-12-11,145,On Hold
+S178,Site 178,South Africa,Unknown,Hospital,2023-04-28,58,Active
+S194,Site 194,USA,Houston,Pharmacy,2024-05-07,128,Active
+S187,Site 187,UK,Leeds,Private Practice,2025-10-20,103,Active
+S154,,USA,Chicago,Hospital,2023-05-23,146,Active
+S201,Site 201,Germany,Munich,Clinic,2020-06-10,75,Active
+S210,Site 210,USA,Atlanta,Research Centre,,111,Active
+S193,Site 193,Germany,Frankfurt,Private Practice,2024-07-16,102,Active
+S159,Site 159,Japan,,Clinic,2022-01-28,110,Active
+S198,Site 198,Poland,Warsaw,Clinic,2027-09-31,46,Active
+S204,Site 204,Brazil,Sao Paulo,Clinic,2026-02-30,142,Active
+S233,Site 233,Germany,Munich,Clinic,2025-01-16,64,Not Enrolled
+S165,Site 165,Spain,,Hospital,2025-03-28,108,Active
+S086,Valencia Clinic 086 (Annex),Spain,Valencia,Clinic,2022-07-08,84,Active
+S180,Site 180,Mexico,Unknown,Research Centre,2023-05-24,122,Active
+S121,Hyderabad Hospital 121 (Annex),India,Hyderabad,Hospital,2022-11-28,70,Active
+S041,Pune Hospital 041 (Annex),India,Pune,Hospital,2023-04-05,60,Active
+S162,,USA,Atlanta,Clinic,2025-03-24,89,Active
+S190,Site 190,Poland,Krakow,Private Practice,2022-12-04,143,Active
+S174,Site 174,South Africa,Unknown,Research Centre,2023-10-12,83,Active
+S020,Bristol Hospital 020 (Annex),UK,Bristol,Hospital,2025-10-01,143,Active
+S183,Site 183,Japan,Fukuoka,Mobile Unit,2024-01-19,123,Active
+S217,Site 217,Germany,Hamburg,Research Centre,2022-04-16,1000,Active
+S184,Site 184,India,Chennai,Private Practice,2025-05-18,100,Active
+S017,Bengaluru Hospital 017 (Annex),India,Bengaluru,Hospital,2023-07-01,153,Active
+S211,Site 211,UK,Manchester,Clinic,2022-06-25,-25,Active
+S158,,Poland,Krakow,Hospital,2023-06-04,83,Active
+S046,Valencia Hospital 046 (Annex),Spain,Valencia,Hospital,2025-01-11,78,Closed
+S214,Site 214,Poland,Gdansk,Hospital,2023-05-21,0,Active
+S191,Site 191,Japan,Tokyo,Pharmacy,2023-07-08,90,Active
+S223,Site 223,Japan,Osaka,Clinic,2024-01-10,5,Active
+S103,Krakow Clinic 103 (Annex),Poland,Krakow,Clinic,2023-10-14,130,Active
+S235,Site 235,UK,Glasgow,Hospital,2025-02-26,109,Suspended
+S208,Site 208,India,Pune,Research Centre,2027-01-15,138,Active
+S192,Site 192,India,Bengaluru,Mobile Unit,2023-07-07,65,Active
+S151,Site 151,Japan,,Hospital,2024-10-21,117,Active
+S224,Site 224,India,Bengaluru,Clinic,2023-10-19,450,Active
+S240,Site 240,India,Hyderabad,Research Centre,2022-10-13,126,Pending
+S176,Site 176,Mexico,Unknown,Hospital,2023-01-01,45,Active
+S175,Site 175,Korea,Unknown,Research Centre,2024-03-19,123,Active
+S002,Frankfurt Hospital 002 (Annex),Germany,Frankfurt,Hospital,2026-03-22,73,Closed
+S166,Site 166,South Africa,Unknown,Clinic,2025-03-07,64,Active
+S236,Site 236,Brazil,Curitiba,Research Centre,2025-07-17,94,ACTIVE?
+S229,Site 229,Spain,Barcelona,Clinic,2023-10-23,101,Suspended
+S222,Site 222,Poland,Gdansk,Research Centre,2024-02-12,0,Active
+S006,Valencia Clinic 006 (Annex),Spain,Valencia,Clinic,2022-10-17,117,Active
+S234,Site 234,USA,Houston,Hospital,2022-09-12,150,Pending
+S171,Site 171,Korea,Unknown,Research Centre,2024-01-05,52,Active
+S188,Site 188,Brazil,Rio de Janeiro,Pharmacy,2022-12-28,60,Active
+S215,Site 215,Japan,Nagoya,Research Centre,2024-05-09,5,Active
+S173,Site 173,Russia,Unknown,Research Centre,2024-05-19,100,Active
+S195,Site 195,UK,London,Mobile Unit,2025-04-20,133,Active
+S167,Site 167,Korea,Unknown,Hospital,2023-10-21,116,Active
+S182,Site 182,Poland,Gdansk,Pharmacy,2024-02-21,145,Active
+S220,Site 220,Brazil,Curitiba,Clinic,2025-03-03,-1,Active
+S161,Site 161,Germany,,Hospital,2022-04-28,136,Active
+S074,Munich Clinic 074 (Annex),Germany,Munich,Clinic,2022-08-06,56,Active
+S179,Site 179,Korea,Unknown,Clinic,2022-06-18,110,Active
+S177,Site 177,Russia,Unknown,Research Centre,2025-01-17,117,Active
+S067,Boston Research Centre 067 (Annex),USA,Boston,Research Centre,2024-10-25,90,Active
+S226,Site 226,USA,Boston,Hospital,2023-10-13,98,On Hold
